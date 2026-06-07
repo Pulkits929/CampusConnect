@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(STUDENT)
+  college   String?
+  phone     String?
+  createdAt DateTime @default(now())
+
+  registrations Registration[]
+  certificates  Certificate[]
+  events        Event[]         @relation("OrganizerEvents")
+}
+
+model Event {
+  id              String      @id @default(uuid())
+  title           String
+  description     String
+  category        String
+  banner          String?
+  venue           String
+  startDate       DateTime
+  endDate         DateTime
+  regDeadline     DateTime
+  maxParticipants Int?
+  status          EventStatus @default(DRAFT)
+  createdBy       String
+  organizer       User        @relation("OrganizerEvents", fields: [createdBy], references: [id])
+  createdAt       DateTime    @default(now())
+
+  registrations Registration[]
+  certificates  Certificate[]
+}
+
+model Registration {
+  id        String    @id @default(uuid())
+  userId    String
+  eventId   String
+  status    RegStatus @default(PENDING)
+  qrCode    String?
+  checkedIn Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@unique([userId, eventId])
+}
+
+model Certificate {
+  id             String   @id @default(uuid())
+  userId         String
+  eventId        String
+  certificateUrl String
+  issuedAt       DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  event Event @relation(fields: [eventId], references: [id])
+}
+
+enum Role        { 
+  STUDENT 
+  ORGANIZER 
+  ADMIN
+}
+enum EventStatus { 
+  DRAFT 
+  PUBLISHED 
+  COMPLETED 
+}
+enum RegStatus   { 
+  PENDING 
+  CONFIRMED 
+  CANCELLED 
+}
