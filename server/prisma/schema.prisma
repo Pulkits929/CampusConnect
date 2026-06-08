@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 model User {
@@ -33,6 +33,8 @@ model Event {
   endDate         DateTime
   regDeadline     DateTime
   maxParticipants Int?
+  prize           String?
+  rules           String?
   status          EventStatus @default(DRAFT)
   createdBy       String
   organizer       User        @relation("OrganizerEvents", fields: [createdBy], references: [id])
