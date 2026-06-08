@@ -5,30 +5,23 @@ import EventCard from "@/components/EventCard"
 
 const CATEGORIES = ["All", "Technical", "Cultural", "Sports", "Workshop", "Hackathon"]
 
-// Dummy data — replace with real API once friend is ready
-const DUMMY_EVENTS = [
-  { id: "1", title: "TechFest 2025", category: "Technical", venue: "Main Auditorium", startDate: "2025-03-15", maxParticipants: 200, status: "PUBLISHED" },
-  { id: "2", title: "Startup Pitch Night", category: "Workshop", venue: "Seminar Hall B", startDate: "2025-03-22", maxParticipants: 80, status: "PUBLISHED" },
-  { id: "3", title: "Cultural Fest", category: "Cultural", venue: "Open Air Theatre", startDate: "2025-04-01", maxParticipants: 500, status: "PUBLISHED" },
-  { id: "4", title: "Hackathon 2025", category: "Hackathon", venue: "CS Block Lab", startDate: "2025-04-10", maxParticipants: 150, status: "PUBLISHED" },
-  { id: "5", title: "Badminton Tournament", category: "Sports", venue: "Sports Complex", startDate: "2025-04-20", maxParticipants: 64, status: "PUBLISHED" },
-  { id: "6", title: "Web Dev Workshop", category: "Workshop", venue: "Seminar Hall A", startDate: "2025-04-25", maxParticipants: 60, status: "PUBLISHED" },
-]
-
 export default function EventsPage() {
-  const [events, setEvents] = useState(DUMMY_EVENTS)
+  const [events, setEvents] = useState<any[]>([])
   const [search, setSearch] = useState("")
   const [activeCategory, setActiveCategory] = useState("All")
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
 
-  // Uncomment this block when backend GET /api/events is ready:
-  // useEffect(() => {
-  //   setLoading(true)
-  //   fetch("http://localhost:5000/api/events")
-  //     .then(r => r.json())
-  //     .then(data => setEvents(data))
-  //     .finally(() => setLoading(false))
-  // }, [])
+  useEffect(() => {
+    const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+    fetch(`${API_URL}/api/events`)
+      .then(r => r.json())
+      .then(data => setEvents(data || []))
+      .catch(err => {
+        console.error("Failed to fetch events:", err)
+        setEvents([])
+      })
+      .finally(() => setLoading(false))
+  }, [])
 
   const filtered = events.filter(e => {
     const matchSearch = e.title.toLowerCase().includes(search.toLowerCase())

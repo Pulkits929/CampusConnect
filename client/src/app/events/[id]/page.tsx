@@ -3,38 +3,20 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
-// Dummy data — replace with real API
-const DUMMY_EVENTS: Record<string, any> = {
-  "1": {
-    id: "1", title: "TechFest 2025", category: "Technical",
-    venue: "Main Auditorium", startDate: "2025-03-15", endDate: "2025-03-16",
-    regDeadline: "2025-03-10", maxParticipants: 200, status: "PUBLISHED",
-    description: "The biggest technical fest of the year. Compete in coding challenges, robotics, and more. Open to all branches.",
-    rules: "1. Individual participation only.\n2. Bring your college ID.\n3. Register before deadline.",
-    prize: "₹50,000 prize pool",
-  },
-  "2": {
-    id: "2", title: "Startup Pitch Night", category: "Workshop",
-    venue: "Seminar Hall B", startDate: "2025-03-22", endDate: "2025-03-22",
-    regDeadline: "2025-03-18", maxParticipants: 80, status: "PUBLISHED",
-    description: "Pitch your startup idea to a panel of investors and entrepreneurs. Get real feedback and win funding.",
-    rules: "1. Team of 1-3 members.\n2. 5 minute pitch + 2 min Q&A.\n3. Idea must be original.",
-    prize: "₹25,000 + mentorship",
-  },
-}
-
 export default function EventDetailPage() {
   const { id } = useParams()
   const router = useRouter()
   const [event, setEvent] = useState<any>(null)
   const [registering, setRegistering] = useState(false)
   const [registered, setRegistered] = useState(false)
+  const [message, setMessage] = useState("")
 
   useEffect(() => {
-    // Replace with real API:
-    // fetch(`http://localhost:5000/api/events/${id}`)
-    //   .then(r => r.json()).then(setEvent)
-    setEvent(DUMMY_EVENTS[id as string] ?? null)
+    const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+    fetch(`${API_URL}/api/events/${id}`)
+      .then(r => r.json())
+      .then(setEvent)
+      .catch(err => console.error("Failed to fetch event:", err))
   }, [id])
 
   if (!event) return (
@@ -45,21 +27,35 @@ export default function EventDetailPage() {
 
   const handleRegister = async () => {
     const token = localStorage.getItem("token")
-    if (!token) { router.push("/login"); return }
+    if (!token) {
+      router.push("/login")
+      return
+    }
 
     setRegistering(true)
+    setMessage("")
     try {
-      // Uncomment when backend is ready:
-      // const res = await fetch("http://localhost:5000/api/registrations", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      //   body: JSON.stringify({ eventId: event.id })
-      // })
-      // if (res.ok) setRegistered(true)
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+      const res = await fetch(`${API_URL}/api/registrations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ eventId: event.id })
+      })
 
-      // Mock for now:
-      await new Promise(r => setTimeout(r, 1000))
-      setRegistered(true)
+      const data = await res.json()
+
+      if (res.ok) {
+        setRegistered(true)
+        setMessage("✅ Successfully registered!")
+      } else {
+        setMessage(`❌ ${data.message || "Registration failed"}`)
+      }
+    } catch (err) {
+      setMessage("❌ Failed to register. Make sure backend is running.")
+      console.error("Registration error:", err)
     } finally {
       setRegistering(false)
     }
@@ -87,13 +83,22 @@ export default function EventDetailPage() {
               ✅ Registered! Check your dashboard for QR code.
             </div>
           ) : (
-            <button
-              onClick={handleRegister}
-              disabled={registering}
-              className="bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white font-semibold px-8 py-3 rounded-xl transition"
-            >
-              {registering ? "Registering..." : "Register Now"}
-            </button>
+            <div>
+              <button
+                onClick={handleRegister}
+                disabled={registering}
+                className="bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white font-semibold px-8 py-3 rounded-xl transition"
+              >
+                {registering ? "Registering..." : "Register Now"}
+              </button>
+              {message && (
+                <p className={`mt-3 text-sm font-medium ${
+                  message.includes("✅") ? "text-green-600" : "text-red-600"
+                }`}>
+                  {message}
+                </p>
+              )}
+            </div>
           )}
         </div>
 

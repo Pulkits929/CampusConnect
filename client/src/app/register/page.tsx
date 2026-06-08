@@ -125,7 +125,13 @@ export default function RegisterPage() {
                   <button
                     key={r}
                     type="button"
-                    onClick={() => setForm({ ...form, role: r })}
+                    onClick={() => {
+                      if (r === "ORGANIZER") {
+                        router.push("/login");
+                      } else {
+                        setForm({ ...form, role: r });
+                      }
+                    }}
                     className={`py-2.5 rounded-lg text-sm font-medium transition border ${
                       form.role === r
                         ? "bg-violet-600 border-violet-600 text-white"
